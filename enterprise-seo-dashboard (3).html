@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PulseSEO — Enterprise SEO Audit</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+:root{
+  --ink:#0F172A;--ink3:#475569;--ink4:#94A3B8;--ink5:#CBD5E1;
+  --bg:#F1F5F9;--white:#FFF;--surf:#F8FAFC;
+  --bdr:rgba(15,23,42,.08);--bdr2:rgba(15,23,42,.14);
+  --red:#DC2626;--rlt:#FEF2F2;--rmd:#FECACA;
+  --amb:#D97706;--alt:#FFFBEB;--amd:#FDE68A;
+  --grn:#15803D;--glt:#F0FDF4;--gmd:#BBF7D0;
+  --blu:#1D4ED8;--blt:#EFF6FF;--bmd:#BFDBFE;
+  --ind:#4338CA;--ilt:#EEF2FF;--imd:#C7D2FE;
+  --r6:6px;--r10:10px;--r14:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--ink5);border-radius:2px}
+
+/* ─── UPLOAD SCREEN ─── */
+#upload-screen{
+  position:fixed;inset:0;background:#0B1120;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:9000;
+}
+.up-logo{display:flex;align-items:center;gap:10px;margin-bottom:36px}
+.up-mark{width:44px;height:44px;border-radius:12px;background:#2563EB;display:flex;align-items:center;justify-content:center}
+.up-mark svg{width:22px;height:22px}
+.up-app{font-size:22px;font-weight:700;color:#F1F5F9;letter-spacing:-.4px}
+.up-card{
+  background:#111827;border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;padding:40px 48px;text-align:center;
+  max-width:480px;width:100%;
+}
+.up-icon{font-size:36px;margin-bottom:16px;opacity:.6}
+.up-title{font-size:18px;font-weight:600;color:#F1F5F9;margin-bottom:8px}
+.up-desc{font-size:13px;color:#64748B;line-height:1.6;margin-bottom:28px}
+.up-zone{
+  border:2px dashed rgba(59,130,246,.4);border-radius:12px;
+  padding:32px 20px;cursor:pointer;transition:all .2s;margin-bottom:20px;
+}
+.up-zone:hover,.up-zone.drag{border-color:#3B82F6;background:rgba(59,130,246,.06)}
+.up-zone-txt{font-size:13px;color:#94A3B8}
+.up-zone-txt strong{color:#93C5FD}
+.up-btn{
+  display:inline-block;padding:11px 28px;background:#2563EB;
+  color:#fff;border-radius:var(--r10);font-size:13px;font-weight:600;
+  cursor:pointer;transition:background .15s;
+}
+.up-btn:hover{background:#1D4ED8}
+.up-note{font-size:11px;color:#334155;margin-top:16px}
+.up-err{color:#F87171;font-size:12px;margin-top:10px;display:none}
+input[type=file]{display:none}
+
+/* ─── SIDEBAR ─── */
+.sb{position:fixed;left:0;top:0;bottom:0;width:196px;background:#0B1120;display:flex;flex-direction:column;z-index:100;overflow-y:auto;display:none}
+.sb.show{display:flex}
+.sb-brand{padding:14px 14px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.sb-logo{display:flex;align-items:center;gap:8px;margin-bottom:2px}
+.sb-mark{width:26px;height:26px;border-radius:6px;background:#2563EB;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sb-mark svg{width:13px;height:13px}
+.sb-app{font-size:12.5px;font-weight:700;color:#F1F5F9}
+.sb-dom{font-size:9.5px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-nav{padding:6px 0;flex:1}
+.sb-g{font-size:9px;font-weight:600;color:#334155;letter-spacing:.1em;text-transform:uppercase;padding:9px 14px 2px}
+.sb-a{display:flex;align-items:center;gap:7px;padding:6.5px 14px;font-size:11px;color:#64748B;cursor:pointer;border-left:2px solid transparent;transition:all .1s}
+.sb-a:hover{color:#E2E8F0;background:rgba(255,255,255,.03)}
+.sb-a.on{color:#93C5FD;border-left-color:#3B82F6;background:rgba(59,130,246,.1)}
+.sb-ico{font-size:11px;width:13px;text-align:center;flex-shrink:0}
+.sb-n{margin-left:auto;background:rgba(220,38,38,.22);color:#FCA5A5;font-size:9px;font-weight:700;padding:1px 5px;border-radius:5px}
+.sb-foot{padding:12px 14px;border-top:1px solid rgba(255,255,255,.06)}
+.sb-score{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sb-snum{font-size:24px;font-weight:700;line-height:1}
+.sb-slbl{font-size:9.5px;color:#64748B;line-height:1.4}
+.sb-actions{display:flex;flex-direction:column;gap:6px}
+.dl-btn{width:100%;padding:8px;background:#2563EB;color:#fff;border:none;border-radius:var(--r6);font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
+.dl-btn:hover{background:#1D4ED8}
+.new-btn{width:100%;padding:7px;background:rgba(255,255,255,.06);color:#94A3B8;border:1px solid rgba(255,255,255,.1);border-radius:var(--r6);font-size:11px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
+.new-btn:hover{background:rgba(255,255,255,.1);color:#E2E8F0}
+
+/* ─── MAIN ─── */
+.main{margin-left:196px;padding:20px;min-height:100vh;display:none}
+.main.show{display:block}
+
+/* ─── TOPBAR ─── */
+.topbar{background:var(--white);border:1px solid var(--bdr);border-radius:var(--r14);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.tb-h{font-size:15px;font-weight:600;letter-spacing:-.3px}
+.tb-p{font-size:11px;color:var(--ink3);margin-top:2px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:600}
+.t-r{background:var(--rlt);color:var(--red)}.t-a{background:var(--alt);color:var(--amb)}
+.t-g{background:var(--glt);color:var(--grn)}.t-b{background:var(--blt);color:var(--blu)}
+.t-i{background:var(--ilt);color:var(--ind)}
+
+/* ─── GRID ─── */
+.row{display:grid;gap:12px;margin-bottom:12px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+.g4{grid-template-columns:repeat(4,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
+@media(max-width:1100px){.g4{grid-template-columns:1fr 1fr}.g6{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:800px){.g2,.g3,.g6{grid-template-columns:1fr}}
+
+/* ─── SECTION ─── */
+.sec{margin-bottom:26px;scroll-margin-top:16px}
+.sec-hdr{display:flex;align-items:center;margin-bottom:12px}
+.sec-h{font-size:10px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+.sec-ln{flex:1;height:1px;background:var(--bdr);margin-left:10px}
+
+/* ─── CARD ─── */
+.card{background:var(--white);border:1px solid var(--bdr);border-radius:var(--r14);padding:16px}
+.ct{font-size:10px;font-weight:600;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+
+/* ─── SCORE HERO ─── */
+.hero{display:flex;background:var(--white);border:1px solid var(--bdr);border-radius:var(--r14);overflow:hidden;margin-bottom:12px}
+.hero-l{background:#0B1120;padding:22px 18px;display:flex;flex-direction:column;align-items:center;min-width:162px;flex-shrink:0}
+.h-ring{position:relative;width:108px;height:108px;margin-bottom:10px}
+.h-ring svg{width:108px;height:108px;transform:rotate(-90deg)}
+.h-ring circle{fill:none;stroke-linecap:round}
+.hrt{stroke:rgba(255,255,255,.07)}
+.h-inner{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.h-num{font-size:30px;font-weight:700;line-height:1}
+.h-of{font-size:10px;color:#475569}
+.h-grade{font-size:11px;font-weight:600;text-align:center;margin-top:4px}
+.h-sub{font-size:9px;color:#334155;margin-top:2px;text-align:center}
+.hero-r{flex:1;padding:16px 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-content:center}
+.hk{padding:10px 12px;background:var(--surf);border-radius:var(--r10);border:1px solid var(--bdr)}
+.hk-l{font-size:9.5px;color:var(--ink3);margin-bottom:3px}
+.hk-v{font-size:18px;font-weight:700;line-height:1}
+.hk-s{font-size:9px;margin-top:2px}
+.cr{color:var(--red)}.ca{color:var(--amb)}.cg{color:var(--grn)}.cb{color:var(--blu)}.ci{color:var(--ind)}
+
+/* ─── PILLARS ─── */
+.pillar{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r14);padding:14px 8px;text-align:center}
+.p-ring{position:relative;width:58px;height:58px;margin:0 auto 8px}
+.p-ring svg{width:58px;height:58px;transform:rotate(-90deg)}
+.p-ring circle{fill:none;stroke-width:5;stroke-linecap:round}
+.p-tr{stroke:#E2E8F0}
+.p-ct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.p-name{font-size:10px;font-weight:600;color:var(--ink3);margin-bottom:1px}
+.p-grade{font-size:9px;font-weight:700}
+
+/* ─── GAUGES ─── */
+.gauge{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r14);padding:12px 6px;text-align:center}
+.g-ring{position:relative;width:64px;height:64px;margin:0 auto 8px}
+.g-ring svg{width:64px;height:64px;transform:rotate(-90deg)}
+.g-ring circle{fill:none;stroke-width:6;stroke-linecap:round}
+.g-tr{stroke:#E2E8F0}
+.g-ct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700}
+.g-lbl{font-size:11px;font-weight:500;color:var(--ink3)}
+.g-st{font-size:9.5px;font-weight:600;margin-top:1px}
+.g-thr{font-size:8.5px;color:var(--ink4);margin-top:1px}
+
+/* ─── CHECKLIST ─── */
+.chk-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.chk{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r6);font-size:11px}
+.ci-ic{width:17px;height:17px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:700;flex-shrink:0}
+.ci-ok{background:var(--glt);color:#15803D}.ci-bad{background:var(--rlt);color:var(--red)}.ci-warn{background:var(--alt);color:var(--amb)}
+
+/* ─── ISSUES ─── */
+.iss{display:flex;align-items:flex-start;gap:9px;padding:10px 0;border-bottom:1px solid var(--bdr)}
+.iss:last-child{border-bottom:none}
+.ib{font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:9px;white-space:nowrap;flex-shrink:0;margin-top:1px}
+.ib-c{background:var(--rlt);color:var(--red)}.ib-h{background:var(--alt);color:var(--amb)}
+.ib-m{background:var(--blt);color:var(--blu)}.ib-l{background:var(--ilt);color:var(--ind)}
+.i-txt{font-size:11.5px;line-height:1.45}
+.i-cat{font-size:9.5px;color:var(--ink4);margin-top:1px}
+.i-fix{font-size:9.5px;color:var(--grn);margin-top:2px;font-weight:500}
+
+/* ─── MISC ─── */
+.m-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--bdr);font-size:11.5px}
+.m-row:last-child{border-bottom:none}
+.m-lbl{color:var(--ink3)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.leg{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--ink3)}
+.leg-sq{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.prog-row{margin-bottom:8px}
+.prog-hdr{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3);margin-bottom:3px}
+.prog-bg{height:5px;background:var(--surf);border-radius:3px;overflow:hidden;border:1px solid var(--bdr)}
+.prog-fill{height:100%;border-radius:3px;transition:width 1.2s ease}
+.hbar{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.hb-lbl{font-size:10px;color:var(--ink3);width:108px;text-align:right;flex-shrink:0}
+.hb-bg{flex:1;height:15px;background:var(--surf);border-radius:3px;overflow:hidden;border:1px solid var(--bdr)}
+.hb-fill{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:6px;font-size:9px;font-weight:700;color:rgba(255,255,255,.9);min-width:20px}
+.hb-v{font-size:10px;color:var(--ink3);width:26px;text-align:right;flex-shrink:0}
+.tbl-wrap{overflow-x:auto}
+.dtbl{width:100%;border-collapse:collapse;font-size:11px;min-width:820px}
+.dtbl th{padding:8px 10px;background:var(--surf);color:var(--ink3);font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;text-align:left;border-bottom:1px solid var(--bdr2)}
+.dtbl td{padding:8px 10px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+.dtbl tr:hover td{background:#FAFBFF}
+.pill{display:inline-flex;padding:2px 8px;border-radius:8px;font-size:9.5px;font-weight:700}
+.alert-box{padding:9px 11px;border-radius:var(--r10);margin-top:8px}
+.a-r{background:var(--rlt);border:1px solid var(--rmd)}.a-a{background:var(--alt);border:1px solid var(--amd)}
+.a-title{font-size:10.5px;font-weight:700;margin-bottom:2px}
+.a-body{font-size:10px;line-height:1.5}
+.empty-alert{padding:32px;text-align:center;color:var(--ink4);font-size:13px}
+
+/* ─── OVERLAY ─── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(11,17,32,.75);z-index:9999;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+.overlay.show{display:flex}
+.spin{width:40px;height:40px;border:3px solid rgba(255,255,255,.1);border-top-color:#3B82F6;border-radius:50%;animation:sp .75s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.spin-msg{color:#fff;font-size:13px;font-weight:500}
+.spin-sub{color:#64748B;font-size:11px}
+
+/* ─── PRINT ─── */
+@media print{
+  body{background:#fff}
+  #upload-screen,.sb,.overlay{display:none!important}
+  .main{margin-left:0;padding:0;display:block!important}
+  .topbar{border:none;padding:10px 0;margin-bottom:10px}
+  .sec{page-break-inside:avoid;margin-bottom:16px}
+  .card,.hero,.gauge,.pillar{page-break-inside:avoid}
+  .overlay{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ─── UPLOAD SCREEN ─── -->
+<div id="upload-screen">
+  <div class="up-logo">
+    <div class="up-mark">
+      <svg viewBox="0 0 22 22" fill="none"><path d="M2 16L6 10L10 13L14 6L20 9.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="9.5" r="2.5" fill="white"/></svg>
+    </div>
+    <span class="up-app">PulseSEO</span>
+  </div>
+  <div class="up-card">
+    <div class="up-icon">📊</div>
+    <div class="up-title">Enterprise SEO Audit Dashboard</div>
+    <div class="up-desc">Upload your PulseSEO crawler report to generate a full interactive audit dashboard with scoring, charts, and PDF export.</div>
+    <div class="up-zone" id="drop-zone" onclick="document.getElementById('xlsx-input').click()">
+      <div class="up-zone-txt">
+        Drag &amp; drop your <strong>seo_audit.xlsx</strong> here<br>
+        or <strong>click to browse</strong>
+      </div>
+    </div>
+    <label class="up-btn" for="xlsx-input">Choose Excel File</label>
+    <input type="file" id="xlsx-input" accept=".xlsx,.xls">
+    <div class="up-note">Supports files generated by PulseSEO crawler · Works fully offline · No data is uploaded anywhere</div>
+    <div class="up-err" id="up-err">Could not read file. Please upload a valid _seo_audit.xlsx file.</div>
+  </div>
+</div>
+
+<!-- ─── PDF OVERLAY ─── -->
+<div class="overlay" id="overlay">
+  <div class="spin"></div>
+  <div class="spin-msg" id="spin-msg">Building enterprise PDF report...</div>
+  <div class="spin-sub" id="spin-sub">Please wait...</div>
+</div>
+
+<!-- ─── SIDEBAR ─── -->
+<nav class="sb" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logo">
+      <div class="sb-mark"><svg viewBox="0 0 13 13" fill="none"><path d="M1 9.5L3.5 6L6 7.5L8.5 3.5L12 5.5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="5.5" r="1.8" fill="white"/></svg></div>
+      <span class="sb-app">PulseSEO</span>
+    </div>
+    <div class="sb-dom" id="sb-domain">—</div>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-g">Overview</div>
+    <a class="sb-a on" onclick="go('s-score')"><span class="sb-ico">◈</span>Health score</a>
+    <a class="sb-a" onclick="go('s-cats')"><span class="sb-ico">◎</span>Category scores</a>
+    <a class="sb-a" onclick="go('s-cwv')"><span class="sb-ico">⚡</span>Core web vitals</a>
+    <div class="sb-g">Analysis</div>
+    <a class="sb-a" onclick="go('s-onpage')"><span class="sb-ico">◫</span>On-page SEO</a>
+    <a class="sb-a" onclick="go('s-perf')"><span class="sb-ico">◷</span>Performance</a>
+    <a class="sb-a" onclick="go('s-images')"><span class="sb-ico">◻</span>Images</a>
+    <a class="sb-a" onclick="go('s-security')"><span class="sb-ico">◈</span>Security</a>
+    <a class="sb-a" onclick="go('s-content')"><span class="sb-ico">✦</span>Content</a>
+    <div class="sb-g">Action</div>
+    <a class="sb-a" onclick="go('s-issues')"><span class="sb-ico">◉</span>All issues <span class="sb-n" id="sb-iss-count">0</span></a>
+    <a class="sb-a" onclick="go('s-pages')"><span class="sb-ico">≡</span>All pages</a>
+  </div>
+  <div class="sb-foot">
+    <div class="sb-score"><div class="sb-snum" id="sb-score-num" style="color:#F87171">—</div><div class="sb-slbl">SEO Health Score<br><span id="sb-score-lbl">—</span></div></div>
+    <div class="sb-actions">
+      <button class="dl-btn" onclick="makePDF()">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 8.5v2h10v-2M6 1v6M3.5 5l2.5 2.5L9 5" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Download PDF Report
+      </button>
+      <button class="new-btn" onclick="loadNewFile()">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        Load New Report
+      </button>
+    </div>
+  </div>
+</nav>
+
+<!-- ─── MAIN DASHBOARD ─── -->
+<div class="main" id="dashboard">
+
+  <div class="topbar">
+    <div>
+      <div class="tb-h" id="tb-title">SEO Audit Dashboard</div>
+      <div class="tb-p" id="tb-sub">Loading...</div>
+    </div>
+    <div class="tags" id="tb-tags"></div>
+  </div>
+
+  <!-- 1. HEALTH SCORE -->
+  <div class="sec" id="s-score">
+    <div class="sec-hdr"><span class="sec-h">Health score</span><div class="sec-ln"></div></div>
+    <div class="hero">
+      <div class="hero-l">
+        <div class="h-ring">
+          <svg viewBox="0 0 108 108">
+            <circle class="hrt" cx="54" cy="54" r="46" stroke-width="9"/>
+            <circle id="h-arc" cx="54" cy="54" r="46" stroke="#F87171" stroke-width="9" stroke-dasharray="0 289"/>
+          </svg>
+          <div class="h-inner">
+            <div class="h-num" id="h-num" style="color:#F87171">—</div>
+            <div class="h-of">/ 100</div>
+          </div>
+        </div>
+        <div class="h-grade" id="h-grade" style="color:#F87171">—</div>
+        <div class="h-sub" id="h-sub">—</div>
+      </div>
+      <div class="hero-r" id="hero-kpis"></div>
+    </div>
+  </div>
+
+  <!-- 2. CATEGORY SCORES -->
+  <div class="sec" id="s-cats">
+    <div class="sec-hdr"><span class="sec-h">Category scores</span><div class="sec-ln"></div></div>
+    <div class="row g6" id="pillars-row"></div>
+    <div class="row g2">
+      <div class="card"><div class="ct">Score breakdown</div><div id="cat-hbars"></div></div>
+      <div class="card">
+        <div class="ct">Issue priority distribution</div>
+        <div class="legend" id="pri-legend"></div>
+        <div style="position:relative;height:180px"><canvas id="ch-pri"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. CWV -->
+  <div class="sec" id="s-cwv">
+    <div class="sec-hdr"><span class="sec-h">Core web vitals — Google ranking factors</span><div class="sec-ln"></div></div>
+    <div class="row g4" id="gauges-row" style="margin-bottom:12px"></div>
+    <div class="row g2">
+      <div class="card"><div class="ct">Load timeline — average (seconds)</div><div style="position:relative;height:200px"><canvas id="ch-tl"></canvas></div></div>
+      <div class="card">
+        <div class="ct">LCP per page</div>
+        <div class="legend"><span class="leg"><span class="leg-sq" style="background:#DC2626"></span>Poor (&gt;4s)</span><span class="leg"><span class="leg-sq" style="background:#D97706"></span>Needs work</span><span class="leg"><span class="leg-sq" style="background:#15803D"></span>Good</span></div>
+        <div style="position:relative;height:195px"><canvas id="ch-lcp-pg"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. ON-PAGE SEO -->
+  <div class="sec" id="s-onpage">
+    <div class="sec-hdr"><span class="sec-h">On-page SEO</span><div class="sec-ln"></div></div>
+    <div class="row g3">
+      <div class="card">
+        <div class="ct">Meta tag coverage</div>
+        <div class="legend"><span class="leg"><span class="leg-sq" style="background:#15803D"></span>Present</span><span class="leg"><span class="leg-sq" style="background:#DC2626"></span>Missing</span></div>
+        <div style="position:relative;height:195px"><canvas id="ch-meta"></canvas></div>
+      </div>
+      <div class="card"><div class="ct">SEO elements checklist</div><div class="chk-grid" id="seo-chk"></div></div>
+      <div class="card"><div class="ct">Open graph &amp; social</div><div id="og-rows"></div></div>
+    </div>
+  </div>
+
+  <!-- 5. PERFORMANCE -->
+  <div class="sec" id="s-perf">
+    <div class="sec-hdr"><span class="sec-h">Performance</span><div class="sec-ln"></div></div>
+    <div class="row g2">
+      <div class="card">
+        <div class="ct">Page size &amp; requests per page</div>
+        <div class="legend"><span class="leg"><span class="leg-sq" style="background:#1D4ED8"></span>Size (KB)</span><span class="leg"><span class="leg-sq" style="background:#4338CA"></span>Requests</span></div>
+        <div style="position:relative;height:200px"><canvas id="ch-sz"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="ct">Resource counts — avg per page</div>
+        <div style="position:relative;height:200px"><canvas id="ch-res"></canvas></div>
+      </div>
+    </div>
+    <div class="row g3">
+      <div class="card"><div class="ct">Compression &amp; caching</div><div id="perf-cache-rows"></div></div>
+      <div class="card"><div class="ct">Render-blocking scripts</div><div id="perf-rb-rows"></div></div>
+      <div class="card"><div class="ct">Inline code &amp; hints</div><div id="perf-inline-rows"></div></div>
+    </div>
+  </div>
+
+  <!-- 6. IMAGES -->
+  <div class="sec" id="s-images">
+    <div class="sec-hdr"><span class="sec-h" id="img-sec-title">Images</span><div class="sec-ln"></div></div>
+    <div class="row g2">
+      <div class="card">
+        <div class="ct">Image health breakdown</div>
+        <div class="legend" id="img-legend"></div>
+        <div style="position:relative;height:200px"><canvas id="ch-imgs"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="ct">Missing ALT &amp; non-WebP per page</div>
+        <div class="legend"><span class="leg"><span class="leg-sq" style="background:#DC2626"></span>Missing ALT</span><span class="leg"><span class="leg-sq" style="background:#D97706"></span>Non-WebP</span></div>
+        <div style="position:relative;height:220px"><canvas id="ch-img-pg"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. SECURITY -->
+  <div class="sec" id="s-security">
+    <div class="sec-hdr"><span class="sec-h">Security &amp; headers</span><div class="sec-ln"></div></div>
+    <div class="row g2">
+      <div class="card">
+        <div class="ct">Security header presence</div>
+        <div class="legend"><span class="leg"><span class="leg-sq" style="background:#15803D"></span>Present</span><span class="leg"><span class="leg-sq" style="background:#DC2626"></span>Missing</span></div>
+        <div style="position:relative;height:200px"><canvas id="ch-sec"></canvas></div>
+      </div>
+      <div class="card"><div class="ct">Security checklist</div><div class="chk-grid" id="sec-chk"></div><div id="sec-alert"></div></div>
+    </div>
+  </div>
+
+  <!-- 8. CONTENT -->
+  <div class="sec" id="s-content">
+    <div class="sec-hdr"><span class="sec-h">Content quality</span><div class="sec-ln"></div></div>
+    <div class="row g3">
+      <div class="card" style="grid-column:span 2">
+        <div class="ct">Word count per page — target 500+</div>
+        <div class="legend"><span class="leg"><span class="leg-sq" style="background:#DC2626"></span>Thin (&lt;300)</span><span class="leg"><span class="leg-sq" style="background:#D97706"></span>Borderline</span><span class="leg"><span class="leg-sq" style="background:#15803D"></span>Good (&gt;600)</span></div>
+        <div style="position:relative;height:170px"><canvas id="ch-words"></canvas></div>
+      </div>
+      <div class="card"><div class="ct">Readability metrics</div><div id="content-rows"></div></div>
+    </div>
+  </div>
+
+  <!-- 9. ALL ISSUES -->
+  <div class="sec" id="s-issues">
+    <div class="sec-hdr"><span class="sec-h" id="iss-title">All issues</span><div class="sec-ln"></div></div>
+    <div class="card"><div id="iss-list"></div></div>
+  </div>
+
+  <!-- 10. ALL PAGES -->
+  <div class="sec" id="s-pages">
+    <div class="sec-hdr"><span class="sec-h" id="pg-title">All pages</span><div class="sec-ln"></div></div>
+    <div class="card">
+      <div class="tbl-wrap">
+        <table class="dtbl">
+          <thead><tr><th>Page URL</th><th>Score</th><th>LCP</th><th>CLS</th><th>INP</th><th>Words</th><th>H1</th><th>Miss ALT</th><th>Size KB</th><th>Requests</th><th>Status</th></tr></thead>
+          <tbody id="pg-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ─── GLOBAL STATE ───────────────────────────────────────────
+const charts = {};
+function dc(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
+const C289=289, C172=172;
+function ccolor(s){ return s>=70?'#15803D':s>=40?'#D97706':'#DC2626'; }
+function grade(s){ return s>=80?'Good':s>=60?'Fair':s>=40?'Poor':'Critical'; }
+function lcolor(v){ return v>=4?'#DC2626':v>=2.5?'#D97706':'#15803D'; }
+const base={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}};
+const grd={color:'rgba(0,0,0,0.04)'};
+const tk={color:'#94A3B8',font:{size:10}};
+
+// ─── DRAG & DROP ─────────────────────────────────────────────
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e=>{ e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', ()=> dz.classList.remove('drag'));
+dz.addEventListener('drop', e=>{
+  e.preventDefault(); dz.classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if(f) processFile(f);
+});
+document.getElementById('xlsx-input').addEventListener('change', e=>{
+  if(e.target.files[0]) processFile(e.target.files[0]);
+});
+
+// ─── FILE PROCESSING ─────────────────────────────────────────
+function processFile(file){
+  const err = document.getElementById('up-err');
+  err.style.display = 'none';
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:'array'});
+      // Try to find All Data sheet
+      const allDataSheet = wb.SheetNames.find(s => s.includes('All Data')) || wb.SheetNames[0];
+      const ws = wb.Sheets[allDataSheet];
+      const rows = XLSX.utils.sheet_to_json(ws);
+      if(!rows.length) throw new Error('Empty sheet');
+      buildDashboard(rows, file.name);
+    } catch(ex) {
+      err.style.display = 'block';
+      console.error(ex);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function loadNewFile(){
+  // Reset charts
+  Object.keys(charts).forEach(id => { try{ charts[id].destroy(); }catch(e){} delete charts[id]; });
+  document.getElementById('dashboard').classList.remove('show');
+  document.getElementById('sidebar').classList.remove('show');
+  document.getElementById('upload-screen').style.display = 'flex';
+  document.getElementById('xlsx-input').value = '';
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────
+const sv = (r,k,d='') => String(r[k]??d);
+const nv = (r,k,d=0) => Number(r[k]??d)||0;
+const isOk = (r,k) => !['Missing','missing','','None','none',null,undefined,'No','no'].includes(r[k]);
+const notMissing = v => !['Missing','missing','','None','none',null,undefined].includes(v);
+
+function pct(n,T){ return T ? (n/T*100).toFixed(1) : '0'; }
+function avg(rows, k){ return rows.length ? rows.reduce((s,r)=>s+(Number(r[k])||0),0)/rows.length : 0; }
+function cnt(rows, fn){ return rows.filter(fn).length; }
+function tot(rows, k){ return rows.reduce((s,r)=>s+(Number(r[k])||0),0); }
+
+function mrow(label, valueEl){ return `<div class="m-row"><span class="m-lbl">${label}</span><span>${valueEl}</span></div>`; }
+function tag(txt, cls){ return `<span class="tag ${cls}">${txt}</span>`; }
+function pill(txt, bg, col){ return `<span class="pill" style="background:${bg};color:${col}">${txt}</span>`; }
+
+// ─── SCORE CALCULATION ───────────────────────────────────────
+function calcScore(rows){
+  const T = rows.length;
+  const lcp = avg(rows,'LCP est (s)');
+  const cls = avg(rows,'CLS est');
+  let pen = 0;
+  pen += cnt(rows, r=>sv(r,'Desc Status')==='Missing')/T*22;
+  pen += lcp>=4?20:lcp>=2.5?10:0;
+  pen += cls>=0.25?12:cls>=0.1?6:0;
+  pen += cnt(rows, r=>sv(r,'Missing H1')==='Yes')/T*15;
+  const tImgs = tot(rows,'Total Image Count');
+  const mAlt  = tot(rows,'Image Missing ALT Count');
+  pen += tImgs>0 ? Math.min(20,(mAlt/tImgs)*20) : 0;
+  pen += cnt(rows, r=>sv(r,'Thin Content Flag')==='Yes')/T*12;
+  pen += tot(rows,'Broken External Links')>0?8:0;
+  pen += avg(rows,'Render-Blocking Count')>10?8:0;
+  return Math.max(0,Math.round(100-pen));
+}
+
+function calcCatScores(rows){
+  const T = rows.length;
+  const lcp=avg(rows,'LCP est (s)'), cls=avg(rows,'CLS est'), inp=avg(rows,'INP est (ms)');
+  const rb=avg(rows,'Render-Blocking Count'), cache=cnt(rows,r=>sv(r,'Browser Caching Enabled')==='Yes');
+  const perfS = Math.max(0,100-(lcp>=4?30:lcp>=2.5?18:0)-(cls>=0.25?20:cls>=0.1?10:0)-(inp>=500?15:inp>=200?8:0)-(rb>15?15:rb>8?8:0)-(cache===0?12:0));
+
+  const mDesc=cnt(rows,r=>sv(r,'Desc Status')==='Missing');
+  const mH1=cnt(rows,r=>sv(r,'Missing H1')==='Yes');
+  const titleOk=cnt(rows,r=>sv(r,'Title Status')==='Good');
+  const onpageS=Math.max(0,100-(mDesc/T*35)-(mH1/T*25)-(titleOk/T<0.5?15:0));
+
+  const tImgs=tot(rows,'Total Image Count'), mAlt=tot(rows,'Image Missing ALT Count');
+  const nwp=tot(rows,'Image Format (non-WebP)'), mDims=tot(rows,'Image Missing Dimensions');
+  const imgS=Math.max(0,100-(tImgs>0?(mAlt/tImgs)*40:0)-(tImgs>0?(nwp/tImgs)*20:0)-(tImgs>0?(mDims/tImgs)*15:0));
+
+  const thinS=cnt(rows,r=>sv(r,'Thin Content Flag')==='Yes');
+  const awc=avg(rows,'Word Count');
+  const contentS=Math.max(0,100-(thinS/T*40)-(awc<300?30:awc<500?15:0));
+
+  const https_=cnt(rows,r=>sv(r,'HTTPS Enabled')==='Yes');
+  const sitemap=cnt(rows,r=>sv(r,'XML Sitemap Found')==='Yes');
+  const canon=cnt(rows,r=>notMissing(r['Canonical Status']));
+  const idx=cnt(rows,r=>sv(r,'Indexable')==='Yes');
+  const techS=Math.round((https_+sitemap+canon+idx)/(T*4)*100);
+
+  const hsts=cnt(rows,r=>notMissing(r['HSTS Header'])&&sv(r,'HSTS Header')!=='Missing');
+  const csp=cnt(rows,r=>notMissing(r['Content Security Policy'])&&sv(r,'Content Security Policy')!=='Missing');
+  const xfo=cnt(rows,r=>notMissing(r['X-Frame-Options'])&&sv(r,'X-Frame-Options')!=='Missing');
+  const xcto=cnt(rows,r=>notMissing(r['X-Content-Type-Options'])&&sv(r,'X-Content-Type-Options')!=='Missing');
+  const rp=cnt(rows,r=>notMissing(r['Referrer Policy'])&&sv(r,'Referrer Policy')!=='Missing');
+  const secS=Math.round((https_+hsts+csp+xfo+xcto+rp+cache)/(T*7)*100);
+
+  return [
+    {n:'Performance',s:Math.round(perfS)},
+    {n:'On-Page SEO',s:Math.round(onpageS)},
+    {n:'Images',s:Math.round(imgS)},
+    {n:'Content',s:Math.round(contentS)},
+    {n:'Technical',s:techS},
+    {n:'Security',s:secS},
+  ];
+}
+
+function pageScore(r){
+  let s=100;
+  if(sv(r,'Missing H1')==='Yes') s-=15;
+  s-=Math.min(28,(Number(r['Image Missing ALT Count'])||0)*.4);
+  const l=nv(r,'LCP est (s)');
+  if(l>=4)s-=20; else if(l>=2.5)s-=10;
+  if(nv(r,'Word Count')<300)s-=15;
+  return Math.max(0,Math.round(s));
+}
+
+// ─── ISSUE GENERATOR ─────────────────────────────────────────
+function generateIssues(rows, M){
+  const issues = [];
+  const T = rows.length;
+  const add = (p,cat,txt,fix) => issues.push({p,cat,txt,fix});
+
+  if(M.missingDesc===T) add(1,'On-Page SEO',`All ${T} pages missing meta description — Google auto-generates poor SERP snippets, reducing click-through rate`,`Write unique 120–158 char descriptions with primary keyword + CTA for each page`);
+  else if(M.missingDesc>0) add(1,'On-Page SEO',`${M.missingDesc}/${T} pages missing meta description`,`Add meta descriptions to all ${M.missingDesc} missing pages`);
+
+  if(M.lcp>=4) add(1,'Performance · CWV',`Avg LCP ${M.lcp.toFixed(1)}s — above Google's Poor threshold (4s). ${Math.round(M.rb)} render-blocking files per page`,`Defer non-critical scripts, preload hero image, enable CDN caching`);
+  else if(M.lcp>=2.5) add(2,'Performance · CWV',`Avg LCP ${M.lcp.toFixed(1)}s — in Needs Improvement range (target <2.5s)`,`Optimise image delivery and defer non-critical JS`);
+
+  if(M.mAlt>0){
+    const pct2=Math.round(M.mAlt/Math.max(1,M.tImgs)*100);
+    add(pct2>50?1:2,'Images',`${M.mAlt} of ${M.tImgs} images (${pct2}%) missing ALT text — invisible to Google Image Search, fails WCAG accessibility`,`Add descriptive ALT attributes to all meaningful images`);
+  }
+
+  if(M.thin===T) add(1,'Content',`All ${T} pages flagged as thin content — avg ${Math.round(M.awc)} words/page, far below 500-word minimum`,`Expand each page with detailed, relevant content`);
+  else if(M.thin>0) add(2,'Content',`${M.thin}/${T} pages have thin content — avg ${Math.round(M.awc)} words`,`Add substantive copy to flagged pages`);
+
+  if(M.mh1>0) add(M.mh1===T?1:2,'Headings · On-Page SEO',`${M.mh1}/${T} pages missing H1 tag — primary topical relevance signal absent`,`Add one keyword-rich H1 to each page`);
+
+  if(M.nwp>0){
+    const pct3=Math.round(M.nwp/Math.max(1,M.tImgs)*100);
+    add(pct3>80?2:3,'Images',`${M.nwp}/${M.tImgs} images (${pct3}%) in JPEG/PNG — convert to WebP to reduce payload 25–35%`,`Re-upload as WebP via Squoosh.app or enable server-side conversion`);
+  }
+
+  if(M.cls>=0.25) add(1,'Performance · CWV',`CLS ${M.cls.toFixed(2)} — above Poor threshold (0.25). ${M.mDims} images missing width/height attributes`,`Add explicit dimensions to all images; use CSS aspect-ratio`);
+  else if(M.cls>=0.1) add(2,'Performance · CWV',`CLS ${M.cls.toFixed(2)} — Needs Improvement (target <0.1). ${M.mDims} images missing dimensions`,`Add width/height to images to reserve layout space before load`);
+
+  if(M.bext>0) add(2,'Links',`${M.bext} broken external links returning 404`,`Remove or update broken links; set up quarterly link audit`);
+
+  if(M.cache===0) add(2,'Performance',`Browser caching missing on all pages — Cache-Control header absent`,`Enable caching via Cloudflare Caching Rules or server config`);
+
+  if(M.ogdesc===0) add(2,'Social · OG',`OG Description missing on all pages — blank card preview on social shares`,`Add og:description and twitter:description meta tags to every page`);
+
+  if(M.inp>=500) add(1,'Performance · CWV',`Avg INP ${Math.round(M.inp)}ms — Poor (target <200ms). Main thread blocked by ${Math.round(M.rb)} scripts per page`,`Defer third-party scripts; audit and remove unused integrations`);
+  else if(M.inp>=200) add(2,'Performance · CWV',`Avg INP ${Math.round(M.inp)}ms — Needs Improvement (target <200ms)`,`Defer non-critical JS; break up long tasks`);
+
+  // Title too short
+  const shortTitle = rows.filter(r=>nv(r,'Title Length')>0&&nv(r,'Title Length')<30);
+  if(shortTitle.length>0) add(3,'On-Page SEO',`${shortTitle.length} page(s) have very short title tags (<30 chars) — no keywords or value proposition`,`Expand titles to 50–60 chars with primary keyword + brand`);
+
+  // Mixed content
+  if(M.mixed>0) add(3,'Security',`Mixed content detected on ${M.mixed} page(s) — insecure HTTP references on HTTPS pages`,`Update all asset references to HTTPS`);
+
+  // Security headers
+  const missingHeaders=[];
+  if(M.csp<T) missingHeaders.push('Content-Security-Policy');
+  if(M.rp<T) missingHeaders.push('Referrer-Policy');
+  if(missingHeaders.length>0) add(3,'Security',`Missing security headers: ${missingHeaders.join(', ')}`,`Add missing headers via Cloudflare Transform Rules or server config`);
+
+  // Schema
+  const avgSchema=rows.reduce((s,r)=>{ const sc=sv(r,'Schema Coverage Score'); const n=parseInt(sc); return s+(isNaN(n)?0:n); },0)/T;
+  if(avgSchema<70) add(3,'Schema',`Avg schema coverage ${Math.round(avgSchema)}/100 — missing rich result types (FAQ, Breadcrumb, LocalBusiness)`,`Add relevant JSON-LD schema blocks to each page`);
+
+  // Duplicate pages
+  const dupTitle=cnt(rows,r=>sv(r,'Duplicate Title')==='Yes');
+  if(dupTitle>0) add(3,'On-Page SEO',`${dupTitle} pages have duplicate title tags — dilutes topical signals`,`Write unique, descriptive titles for every page`);
+
+  // Inline code
+  const avgInline=avg(rows,'Inline CSS/JS Count');
+  if(avgInline>20) add(4,'Performance',`High inline CSS/JS blocks (avg ${Math.round(avgInline)}/page) — prevents effective caching and CSP`,`Move styles/scripts to external files`);
+
+  // Font preloads
+  const fontPreloads=avg(rows,'Font Preloads');
+  if(fontPreloads===0) add(4,'Performance',`No font preload hints — web fonts load without priority, delaying FCP`,`Add <link rel="preload" as="font"> for primary font families`);
+
+  return issues;
+}
+
+// ─── MAIN BUILD ──────────────────────────────────────────────
+function buildDashboard(rows, filename){
+  const T = rows.length;
+
+  // Domain
+  let domain = '';
+  try{ domain = new URL(sv(rows[0],'Final URL')).hostname; }
+  catch{ domain = filename.replace(/_seo_audit\.xlsx$/,'').replace(/-/g,'.'); }
+
+  // Core metrics
+  const lcp   = avg(rows,'LCP est (s)');
+  const cls   = avg(rows,'CLS est');
+  const inp   = avg(rows,'INP est (ms)');
+  const fcp   = avg(rows,'FCP est (s)');
+  const ttfb  = avg(rows,'TTFB est (s)');
+  const fl    = avg(rows,'Fully Loaded est (s)');
+  const dcl   = avg(rows,'DOM Content Loaded est (s)');
+  const tImgs = tot(rows,'Total Image Count');
+  const mAlt  = tot(rows,'Image Missing ALT Count');
+  const mDims = tot(rows,'Image Missing Dimensions');
+  const nwp   = tot(rows,'Image Format (non-WebP)');
+  const bext  = tot(rows,'Broken External Links');
+  const rb    = avg(rows,'Render-Blocking Count');
+  const avgJS = avg(rows,'JavaScript File Count');
+  const avgCSS= avg(rows,'CSS File Count');
+  const mh1   = cnt(rows,r=>sv(r,'Missing H1')==='Yes');
+  const mDesc = cnt(rows,r=>sv(r,'Desc Status')==='Missing');
+  const thin  = cnt(rows,r=>sv(r,'Thin Content Flag')==='Yes');
+  const awc   = avg(rows,'Word Count');
+  const flesch= avg(rows,'Flesch Reading Ease');
+  const grade_= avg(rows,'Flesch-Kincaid Grade');
+  const bint  = tot(rows,'Broken Internal Links');
+  const cache = cnt(rows,r=>sv(r,'Browser Caching Enabled')==='Yes');
+  const https_= cnt(rows,r=>sv(r,'HTTPS Enabled')==='Yes');
+  const hsts  = cnt(rows,r=>notMissing(r['HSTS Header'])&&sv(r,'HSTS Header')!=='Missing');
+  const csp   = cnt(rows,r=>notMissing(r['Content Security Policy'])&&sv(r,'Content Security Policy')!=='Missing');
+  const xfo   = cnt(rows,r=>notMissing(r['X-Frame-Options'])&&sv(r,'X-Frame-Options')!=='Missing');
+  const xcto  = cnt(rows,r=>notMissing(r['X-Content-Type-Options'])&&sv(r,'X-Content-Type-Options')!=='Missing');
+  const rp    = cnt(rows,r=>notMissing(r['Referrer Policy'])&&sv(r,'Referrer Policy')!=='Missing');
+  const mobile= cnt(rows,r=>sv(r,'Mobile Friendly')==='Yes');
+  const sitemap=cnt(rows,r=>sv(r,'XML Sitemap Found')==='Yes');
+  const schema=cnt(rows,r=>sv(r,'Structured Data Present')==='Yes');
+  const ogtitle=cnt(rows,r=>notMissing(r['Open Graph Title']));
+  const ogdesc=cnt(rows,r=>notMissing(r['Open Graph Description']));
+  const ogimg=cnt(rows,r=>notMissing(r['Open Graph Image']));
+  const twcard=cnt(rows,r=>notMissing(r['Twitter Card']));
+  const twdesc=cnt(rows,r=>notMissing(r['Twitter Description']));
+  const canon=cnt(rows,r=>notMissing(r['Canonical Status']));
+  const idx   =cnt(rows,r=>sv(r,'Indexable')==='Yes');
+  const mixed =cnt(rows,r=>notMissing(r['Mixed Content Detection'])&&sv(r,'Mixed Content Detection').toLowerCase().includes('insecure'));
+  const avgSize=avg(rows,'Page Size (KB)');
+  const titleOk=cnt(rows,r=>sv(r,'Title Status')==='Good');
+  const dupContent=cnt(rows,r=>sv(r,'Duplicate Content')==='Yes');
+
+  const M = {lcp,cls,inp,fcp,ttfb,fl,dcl,tImgs,mAlt,mDims,nwp,bext,rb,avgJS,avgCSS,
+             mh1,mDesc,thin,awc,flesch,grade_,bint,cache,https_,hsts,csp,xfo,xcto,rp,
+             mobile,sitemap,schema,ogtitle,ogdesc,ogimg,twcard,twdesc,canon,idx,mixed,
+             avgSize,titleOk,dupContent};
+
+  const score  = calcScore(rows);
+  const cats   = calcCatScores(rows);
+  const issues = generateIssues(rows, M);
+
+  const critN  = issues.filter(i=>i.p===1).length;
+  const highN  = issues.filter(i=>i.p===2).length;
+  const medN   = issues.filter(i=>i.p===3).length;
+  const lowN   = issues.filter(i=>i.p===4).length;
+  const totalIss= issues.length;
+
+  const scoreCol = score>=70?'#15803D':score>=40?'#D97706':'#DC2626';
+  const scoreGrade= score>=80?'Good':score>=60?'Fair':score>=40?'Poor':'Critical';
+
+  // ── Show UI ──────────────────────────────────────────────────
+  document.getElementById('upload-screen').style.display='none';
+  document.getElementById('sidebar').classList.add('show');
+  document.getElementById('dashboard').classList.add('show');
+
+  // ── Sidebar ──────────────────────────────────────────────────
+  document.getElementById('sb-domain').textContent = domain;
+  document.getElementById('sb-score-num').textContent = score;
+  document.getElementById('sb-score-num').style.color = scoreCol;
+  document.getElementById('sb-score-lbl').textContent = scoreGrade;
+  document.getElementById('sb-iss-count').textContent = totalIss;
+
+  // ── Topbar ───────────────────────────────────────────────────
+  document.getElementById('tb-title').textContent = `${domain} — SEO Audit Report`;
+  document.getElementById('tb-sub').textContent = `${T} pages · ${Object.keys(rows[0]).length} metrics · Score: ${score}/100`;
+  document.getElementById('tb-tags').innerHTML =
+    (critN>0?`<span class="tag t-r">${critN} Critical</span>`:'') +
+    (highN>0?`<span class="tag t-a">${highN} High</span>`:'') +
+    (https_===T?`<span class="tag t-g">HTTPS ✓</span>`:``)+
+    (mobile===T?`<span class="tag t-g">Mobile ✓</span>`:``);
+
+  // ── Health score ring ─────────────────────────────────────────
+  const sf = C289*score/100;
+  document.getElementById('h-arc').setAttribute('stroke',scoreCol);
+  document.getElementById('h-arc').setAttribute('stroke-dasharray',`${sf.toFixed(1)} ${(C289-sf).toFixed(1)}`);
+  document.getElementById('h-num').textContent = score;
+  document.getElementById('h-num').style.color = scoreCol;
+  document.getElementById('h-grade').textContent = scoreGrade;
+  document.getElementById('h-grade').style.color = scoreCol;
+  document.getElementById('h-sub').textContent = `${T} pages audited`;
+
+  document.getElementById('hero-kpis').innerHTML = [
+    ['Avg LCP',    lcp.toFixed(1)+'s',   lcp>=4?'Poor':lcp>=2.5?'Needs work':'Good',       lcp>=4?'cr':lcp>=2.5?'ca':'cg'],
+    ['Avg CLS',    cls.toFixed(2),        cls>=0.25?'Poor':cls>=0.1?'Needs work':'Good',     cls>=0.25?'cr':cls>=0.1?'ca':'cg'],
+    ['Avg INP',    Math.round(inp)+'ms',  inp>=500?'Poor':inp>=200?'Needs work':'Good',      inp>=500?'cr':inp>=200?'ca':'cg'],
+    ['Missing Meta',mDesc+'/'+T,          mDesc===0?'All present':'Pages missing',           mDesc>0?'cr':'cg'],
+    ['Missing H1', mh1+'/'+T,             mh1===0?'All present':'Pages missing',             mh1>0?'cr':'cg'],
+    ['Image ALT',  mAlt+' missing',       mAlt===0?'All have ALT':Math.round(mAlt/Math.max(1,tImgs)*100)+'% missing', mAlt>0?'cr':'cg'],
+    ['Broken Links',bext+'',              bext===0?'None found':'External 404s',             bext>0?'cr':'cg'],
+    ['Render Block',Math.round(rb)+' avg','Files/page',                                      rb>10?'cr':rb>5?'ca':'cg'],
+  ].map(([l,v,s,c])=>`<div class="hk"><div class="hk-l">${l}</div><div class="hk-v ${c}">${v}</div><div class="hk-s ${c}">${s}</div></div>`).join('');
+
+  // ── Category pillars ─────────────────────────────────────────
+  document.getElementById('pillars-row').innerHTML = cats.map(c=>{
+    const col=ccolor(c.s); const f=(C172*c.s/100).toFixed(1);
+    return`<div class="pillar">
+      <div class="p-ring"><svg viewBox="0 0 58 58"><circle class="p-tr" cx="29" cy="29" r="23"/><circle cx="29" cy="29" r="23" stroke="${col}" stroke-dasharray="${f} ${C172-f}" stroke-width="5" stroke-linecap="round" fill="none"/></svg>
+      <div class="p-ct" style="color:${col}">${c.s}</div></div>
+      <div class="p-name">${c.n}</div><div class="p-grade" style="color:${col}">${grade(c.s)}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('cat-hbars').innerHTML = cats.map(c=>{
+    const col=ccolor(c.s);
+    return`<div class="hbar"><span class="hb-lbl">${c.n}</span>
+      <div class="hb-bg"><div class="hb-fill" style="width:${c.s}%;background:${col}">${c.s}</div></div>
+      <span class="hb-v" style="color:${col}">${c.s}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('pri-legend').innerHTML = [
+    ['#DC2626',`Critical (${critN})`],['#D97706',`High (${highN})`],
+    ['#1D4ED8',`Medium (${medN})`],['#4338CA',`Low (${lowN})`]
+  ].map(([c,l])=>`<span class="leg"><span class="leg-sq" style="background:${c}"></span>${l}</span>`).join('');
+
+  // ── CWV Gauges ───────────────────────────────────────────────
+  const gws=[
+    {l:'LCP', v:lcp,  fmt:lcp.toFixed(1)+'s',    max:8,   good:2.5,poor:4,   thr:'Target <2.5s'},
+    {l:'CLS', v:cls,  fmt:cls.toFixed(2),          max:1,   good:0.1,poor:0.25,thr:'Target <0.1'},
+    {l:'INP', v:inp,  fmt:Math.round(inp)+'ms',   max:800, good:200,poor:500, thr:'Target <200ms'},
+    {l:'FCP', v:fcp,  fmt:fcp.toFixed(1)+'s',     max:6,   good:1.8,poor:3,   thr:'Target <1.8s'},
+    {l:'TTFB',v:ttfb, fmt:ttfb.toFixed(2)+'s',    max:3,   good:0.8,poor:1.8, thr:'Target <0.8s'},
+  ];
+  document.getElementById('gauges-row').innerHTML = gws.map(g=>{
+    const col=g.v>=g.poor?'#DC2626':g.v>=g.good?'#D97706':'#15803D';
+    const st=g.v>=g.poor?'Poor':g.v>=g.good?'Needs work':'Good';
+    const pct2=Math.min(.94,Math.max(.06,1-g.v/g.max));
+    const f=(C172*pct2).toFixed(1);
+    return`<div class="gauge">
+      <div class="g-ring"><svg viewBox="0 0 64 64"><circle class="g-tr" cx="32" cy="32" r="26"/><circle cx="32" cy="32" r="26" stroke="${col}" stroke-dasharray="${f} ${C172-f}" stroke-width="6" stroke-linecap="round" fill="none"/></svg>
+      <div class="g-ct" style="color:${col}">${g.fmt}</div></div>
+      <div class="g-lbl">${g.l}</div><div class="g-st" style="color:${col}">${st}</div>
+      <div class="g-thr">${g.thr}</div>
+    </div>`;
+  }).join('');
+
+  // ── Page labels ───────────────────────────────────────────────
+  const pgLabels = rows.map(r=>sv(r,'Final URL').replace(/^https?:\/\/(www\.)?[^/]*/,'').substring(0,22)||'/');
+  const szVals   = rows.map(r=>+(nv(r,'Page Size (KB)').toFixed(1)));
+  const rqVals   = rows.map(r=>nv(r,'Total Requests (est)'));
+  const lcpVals  = rows.map(r=>+(nv(r,'LCP est (s)').toFixed(2)));
+  const wordVals = rows.map(r=>nv(r,'Word Count'));
+  const altVals  = rows.map(r=>nv(r,'Image Missing ALT Count'));
+  const wpVals   = rows.map(r=>nv(r,'Image Format (non-WebP)'));
+
+  // ── On-Page checklist ─────────────────────────────────────────
+  const chkItems = [
+    ['HTTPS', https_===T],['Mobile friendly', mobile===T],['XML Sitemap', sitemap===T],
+    ['Canonical tags', canon===T],['Schema markup', schema>0],['Indexable', idx===T],
+    ['OG title present', ogtitle>0],['Twitter Card set', twcard>0],
+    ['Meta descriptions', mDesc===0,true],['H1 tags', mh1===0,true],
+    ['OG description', ogdesc>0],['Favicon', cnt(rows,r=>sv(r,'Favicon Present')==='Yes')>0],
+  ];
+  document.getElementById('seo-chk').innerHTML = chkItems.map(([l,ok])=>
+    `<div class="chk"><div class="ci-ic ${ok?'ci-ok':'ci-bad'}">${ok?'✓':'✗'}</div>${l}</div>`
+  ).join('');
+
+  // ── OG rows ───────────────────────────────────────────────────
+  document.getElementById('og-rows').innerHTML = [
+    ['OG Title',       ogtitle+'/'+T+' pages',   ogtitle===T?'t-g':'t-r'],
+    ['OG Description', ogdesc+'/'+T+' pages',    ogdesc===T?'t-g':'t-r'],
+    ['OG Image',       ogimg+'/'+T+' pages',     ogimg===T?'t-g':'t-r'],
+    ['Twitter Card',   twcard+'/'+T+' pages',    twcard===T?'t-g':'t-r'],
+    ['Twitter Desc',   twdesc+'/'+T+' pages',    twdesc===T?'t-g':'t-r'],
+    ['Schema types',   sv(rows[0],'Schema Type')||'None found', schema>0?'t-g':'t-r'],
+  ].map(([l,v,c])=>mrow(l,tag(v,c))).join('');
+
+  // ── Perf details ─────────────────────────────────────────────
+  const comp=cnt(rows,r=>sv(r,'Compression Enabled')==='Yes');
+  const compType=sv(rows[0],'Compression Type','—');
+  document.getElementById('perf-cache-rows').innerHTML =
+    mrow('Compression',tag(comp===T?compType+' · All pages':'Missing on '+(T-comp)+'pg',comp===T?'t-g':'t-r'))+
+    mrow('Browser caching',tag(cache===T?'Enabled':'Missing · '+cache+'/'+T,cache===T?'t-g':'t-r'))+
+    mrow('Cache-Control',tag(sv(rows[0],'Cache-Control','—')||'Missing','t-r'))+
+    mrow('Avg TTFB',`<span style="font-weight:600;color:${ttfb<0.8?'#15803D':ttfb<1.8?'#D97706':'#DC2626'}">${ttfb.toFixed(2)}s</span>`)+
+    mrow('Avg page size',`<span style="font-weight:600;color:#D97706">${avgSize.toFixed(0)} KB</span>`);
+
+  document.getElementById('perf-rb-rows').innerHTML =
+    mrow('RB severity',tag(sv(rows[0],'Render-Blocking Severity','—'),rb>10?'t-r':rb>5?'t-a':'t-g'))+
+    mrow('Blocking scripts',`<span style="font-weight:700;color:${rb>10?'#DC2626':'#D97706'}">${Math.round(avg(rows,'Blocking Scripts Count'))} avg/page</span>`)+
+    mrow('Blocking CSS',`<span style="font-weight:700;color:#D97706">${Math.round(avg(rows,'Blocking CSS Count'))} avg/page</span>`)+
+    mrow('Deferred scripts',`<span style="font-weight:600">${Math.round(avg(rows,'Deferred Scripts'))} avg/page</span>`)+
+    mrow('Async scripts',`<span style="font-weight:600">${Math.round(avg(rows,'Async Scripts'))} avg/page</span>`);
+
+  const inlineCt=avg(rows,'Inline CSS/JS Count');
+  document.getElementById('perf-inline-rows').innerHTML =
+    mrow('Inline CSS/JS blocks',`<span style="font-weight:600;color:${inlineCt>20?'#D97706':'#15803D'}">${Math.round(inlineCt)} avg/page</span>`)+
+    mrow('Inline styles',`<span style="font-weight:600">${Math.round(avg(rows,'Inline Styles Count'))} avg/page</span>`)+
+    mrow('Font preloads',tag(avg(rows,'Font Preloads')>0?'Present':'0 · Missing',avg(rows,'Font Preloads')>0?'t-g':'t-r'))+
+    mrow('Preconnect hints',`<span style="font-weight:600">${Math.round(avg(rows,'Preconnect Hints'))}</span>`)+
+    mrow('Mixed content',tag(mixed===0?'None':mixed+' page(s)',mixed===0?'t-g':'t-a'));
+
+  // ── Image section ─────────────────────────────────────────────
+  document.getElementById('img-sec-title').textContent = `Images — ${tImgs} total`;
+  const withAlt = tImgs-mAlt;
+  document.getElementById('img-legend').innerHTML = [
+    ['#15803D',`With ALT (${withAlt} · ${Math.round(withAlt/Math.max(1,tImgs)*100)}%)`],
+    ['#DC2626',`Missing ALT (${mAlt} · ${Math.round(mAlt/Math.max(1,tImgs)*100)}%)`],
+    ['#D97706',`Non-WebP (${nwp} · ${Math.round(nwp/Math.max(1,tImgs)*100)}%)`],
+    ['#4338CA',`No dims (${mDims})`],
+  ].map(([c,l])=>`<span class="leg"><span class="leg-sq" style="background:${c}"></span>${l}</span>`).join('');
+
+  // ── Security ─────────────────────────────────────────────────
+  const secItems=[
+    ['HTTPS (TLS)', https_===T],['HSTS header', hsts===T],
+    ['CSP header', csp>0],['X-Frame-Options', xfo===T],
+    ['X-Content-Type', xcto===T],['Referrer-Policy', rp>0],
+    ['Browser caching', cache>0],['Mixed content', mixed===0],
+  ];
+  document.getElementById('sec-chk').innerHTML = secItems.map(([l,ok])=>
+    `<div class="chk"><div class="ci-ic ${ok?'ci-ok':'ci-bad'}">${ok?'✓':'✗'}</div>${l}</div>`
+  ).join('');
+  const missingSecHeaders=[];
+  if(csp<T) missingSecHeaders.push('CSP');
+  if(rp<T) missingSecHeaders.push('Referrer-Policy');
+  if(cache<T) missingSecHeaders.push('Cache-Control');
+  document.getElementById('sec-alert').innerHTML = missingSecHeaders.length>0
+    ? `<div class="alert-box a-r"><div class="a-title" style="color:#DC2626">${missingSecHeaders.length} missing security headers</div><div class="a-body" style="color:#B91C1C">Add ${missingSecHeaders.join(', ')} via Cloudflare Transform Rules or server config.</div></div>`
+    : `<div class="alert-box" style="background:#F0FDF4;border:1px solid #BBF7D0"><div class="a-title" style="color:#15803D">All critical headers present</div></div>`;
+
+  // ── Content ──────────────────────────────────────────────────
+  document.getElementById('content-rows').innerHTML =
+    mrow('Flesch score',`<span style="font-weight:700;color:${flesch>=60?'#15803D':flesch>=30?'#D97706':'#DC2626'}">${flesch.toFixed(1)} / 100</span>`)+
+    mrow('Grade level',`<span style="font-weight:700;color:${grade_<=10?'#15803D':grade_<=16?'#D97706':'#DC2626'}">${grade_.toFixed(1)}</span>`)+
+    mrow('Avg word count',`<span style="font-weight:700;color:${awc>=500?'#15803D':awc>=300?'#D97706':'#DC2626'}">${Math.round(awc)} words</span>`)+
+    mrow('Thin content',`<span style="font-weight:700;color:${thin===0?'#15803D':'#DC2626'}">${thin}/${T} pages</span>`)+
+    mrow('Duplicate content',tag(dupContent===0?'None found':dupContent+' pages',dupContent===0?'t-g':'t-r'))+
+    (thin>0?`<div class="alert-box a-r" style="margin-top:8px"><div class="a-title" style="color:#DC2626">${thin===T?'All':'Some'} pages critically thin</div><div class="a-body" style="color:#B91C1C">Minimum 500 words per page for indexable content value.</div></div>`:'');
+
+  // ── Issues list ───────────────────────────────────────────────
+  const pLabel={1:'Critical',2:'High',3:'Medium',4:'Low'};
+  const pCls={1:'ib-c',2:'ib-h',3:'ib-m',4:'ib-l'};
+  document.getElementById('iss-title').textContent = `All issues — ${totalIss} total`;
+  document.getElementById('iss-list').innerHTML = issues.length
+    ? issues.sort((a,b)=>a.p-b.p).map(i=>
+        `<div class="iss"><span class="ib ${pCls[i.p]}">${pLabel[i.p]}</span>
+        <div><div class="i-txt">${i.txt}</div>
+        <div class="i-cat">${i.cat}</div>
+        <div class="i-fix">→ ${i.fix}</div></div></div>`
+      ).join('')
+    : '<div class="empty-alert">No issues detected — this site looks great!</div>';
+
+  // ── Pages table ───────────────────────────────────────────────
+  document.getElementById('pg-title').textContent = `All pages — ${T} audited`;
+  document.getElementById('pg-body').innerHTML = rows.map(r=>{
+    const sc=pageScore(r), col=ccolor(sc);
+    const l=nv(r,'LCP est (s)'), c2=nv(r,'CLS est'), i2=nv(r,'INP est (ms)');
+    const url=sv(r,'Final URL').replace(/^https?:\/\/(www\.)?[^/]*/,'').substring(0,40)||'/';
+    const lc=lcolor(l), cc2=c2>=0.25?'#DC2626':c2>=0.1?'#D97706':'#15803D';
+    const ic=i2>=500?'#DC2626':i2>=200?'#D97706':'#15803D';
+    const w=nv(r,'Word Count'), alt2=nv(r,'Image Missing ALT Count');
+    const h1=sv(r,'Missing H1')!=='Yes';
+    return`<tr>
+      <td style="font-weight:500;font-size:11px">${url}</td>
+      <td>${pill(sc+'/100',col+'18',col)}</td>
+      <td style="color:${lc};font-weight:600">${l.toFixed(1)}s</td>
+      <td style="color:${cc2};font-weight:600">${c2.toFixed(2)}</td>
+      <td style="color:${ic};font-weight:600">${Math.round(i2)}ms</td>
+      <td style="color:${w<300?'#DC2626':'#15803D'}">${w}</td>
+      <td>${pill(h1?'Yes':'Missing',h1?'#F0FDF4':'#FEF2F2',h1?'#15803D':'#DC2626')}</td>
+      <td style="color:${alt2>0?'#DC2626':'#15803D'};font-weight:600">${alt2}</td>
+      <td>${nv(r,'Page Size (KB)').toFixed(0)}</td>
+      <td>${nv(r,'Total Requests (est)')}</td>
+      <td>${pill(nv(r,'Status Code')||200,'#F0FDF4','#15803D')}</td>
+    </tr>`;
+  }).join('');
+
+  // ── CHARTS ───────────────────────────────────────────────────
+  dc('ch-pri');
+  charts['ch-pri']=new Chart(document.getElementById('ch-pri'),{type:'doughnut',data:{labels:['Critical','High','Medium','Low'],datasets:[{data:[critN,highN,medN,lowN],backgroundColor:['#DC2626','#D97706','#1D4ED8','#4338CA'],borderWidth:2,borderColor:'#fff'}]},options:{...base,cutout:'63%',animation:{duration:800}}});
+
+  dc('ch-tl');
+  charts['ch-tl']=new Chart(document.getElementById('ch-tl'),{type:'bar',data:{labels:['TTFB','FCP','DCL','LCP','Fully Loaded'],datasets:[{data:[+ttfb.toFixed(3),+fcp.toFixed(3),+dcl.toFixed(3),+lcp.toFixed(3),+fl.toFixed(3)],backgroundColor:['#15803D','#D97706','#15803D','#DC2626','#DC2626'],borderRadius:5,barPercentage:.55}]},options:{...base,scales:{y:{ticks:{...tk,callback:v=>v+'s'},grid:grd,border:{display:false}},x:{ticks:tk,grid:{display:false},border:{display:false}}}}});
+
+  dc('ch-lcp-pg');
+  charts['ch-lcp-pg']=new Chart(document.getElementById('ch-lcp-pg'),{type:'bar',data:{labels:pgLabels,datasets:[{data:lcpVals,backgroundColor:lcpVals.map(v=>lcolor(v)),borderRadius:5,barPercentage:.55}]},options:{...base,scales:{y:{ticks:{...tk,callback:v=>v+'s'},grid:grd,border:{display:false}},x:{ticks:{...tk,maxRotation:40},grid:{display:false},border:{display:false}}}}});
+
+  const metaPresent=[titleOk,0,canon,T-mh1,ogtitle,sitemap,schema,https_,mobile];
+  const metaLabels=['Title','Meta Desc','Canonical','H1','OG Title','Sitemap','Schema','HTTPS','Mobile'];
+  dc('ch-meta');
+  charts['ch-meta']=new Chart(document.getElementById('ch-meta'),{type:'bar',data:{labels:metaLabels,datasets:[{label:'Present',data:metaPresent,backgroundColor:'#15803D',borderRadius:3,barPercentage:.6},{label:'Missing',data:metaLabels.map((_,i)=>T-metaPresent[i]),backgroundColor:'#DC2626',borderRadius:3,barPercentage:.6}]},options:{...base,scales:{x:{stacked:true,ticks:{...tk,maxRotation:40},grid:{display:false},border:{display:false}},y:{stacked:true,max:T,ticks:tk,grid:grd,border:{display:false}}}}});
+
+  dc('ch-sz');
+  charts['ch-sz']=new Chart(document.getElementById('ch-sz'),{type:'bar',data:{labels:pgLabels,datasets:[{label:'Size KB',data:szVals,backgroundColor:'#1D4ED8',borderRadius:3,barPercentage:.4},{label:'Requests',data:rqVals,backgroundColor:'#4338CA',borderRadius:3,barPercentage:.4}]},options:{...base,indexAxis:'y',plugins:{legend:{display:true,labels:{font:{size:10},color:'#64748B',boxWidth:9,padding:10}}},scales:{x:{ticks:tk,grid:grd,border:{display:false}},y:{ticks:{...tk,maxRotation:0},grid:{display:false},border:{display:false}}}}});
+
+  dc('ch-res');
+  charts['ch-res']=new Chart(document.getElementById('ch-res'),{type:'bar',data:{labels:['Render-blocking','JS files','CSS files','Fonts'],datasets:[{data:[+rb.toFixed(1),+avgJS.toFixed(1),+avgCSS.toFixed(1),+avg(rows,'Font File Count').toFixed(1)],backgroundColor:['#DC2626','#4338CA','#1D4ED8','#15803D'],borderRadius:5,barPercentage:.55}]},options:{...base,scales:{y:{ticks:tk,grid:grd,border:{display:false}},x:{ticks:tk,grid:{display:false},border:{display:false}}}}});
+
+  dc('ch-imgs');
+  charts['ch-imgs']=new Chart(document.getElementById('ch-imgs'),{type:'doughnut',data:{labels:['With ALT','Missing ALT','Non-WebP','No dims'],datasets:[{data:[withAlt,mAlt,nwp,mDims],backgroundColor:['#15803D','#DC2626','#D97706','#4338CA'],borderWidth:2,borderColor:'#fff'}]},options:{...base,cutout:'56%',animation:{duration:800}}});
+
+  dc('ch-img-pg');
+  charts['ch-img-pg']=new Chart(document.getElementById('ch-img-pg'),{type:'bar',data:{labels:pgLabels,datasets:[{label:'Missing ALT',data:altVals,backgroundColor:'#DC2626',borderRadius:3,barPercentage:.4},{label:'Non-WebP',data:wpVals,backgroundColor:'#D97706',borderRadius:3,barPercentage:.4}]},options:{...base,indexAxis:'y',plugins:{legend:{display:true,labels:{font:{size:10},color:'#64748B',boxWidth:9,padding:10}}},scales:{x:{ticks:tk,grid:grd,border:{display:false}},y:{ticks:{...tk,maxRotation:0},grid:{display:false},border:{display:false}}}}});
+
+  const secPresent=[https_,hsts,csp,xfo,xcto,rp,cache];
+  const secLabels=['HTTPS','HSTS','CSP','X-Frame','X-Content','Referrer','Caching'];
+  dc('ch-sec');
+  charts['ch-sec']=new Chart(document.getElementById('ch-sec'),{type:'bar',data:{labels:secLabels,datasets:[{label:'Present',data:secPresent,backgroundColor:'#15803D',borderRadius:3,barPercentage:.6},{label:'Missing',data:secPresent.map(v=>T-v),backgroundColor:'#DC2626',borderRadius:3,barPercentage:.6}]},options:{...base,scales:{x:{stacked:true,ticks:{...tk,maxRotation:30},grid:{display:false},border:{display:false}},y:{stacked:true,max:T,ticks:tk,grid:grd,border:{display:false}}}}});
+
+  dc('ch-words');
+  charts['ch-words']=new Chart(document.getElementById('ch-words'),{type:'bar',data:{labels:pgLabels,datasets:[{data:wordVals,backgroundColor:wordVals.map(v=>v>=600?'#15803D':v>=300?'#D97706':'#DC2626'),borderRadius:5,barPercentage:.55}]},options:{...base,scales:{y:{ticks:tk,grid:grd,border:{display:false}},x:{ticks:{...tk,maxRotation:40},grid:{display:false},border:{display:false}}}}});
+}
+
+// ─── SIDEBAR NAV ─────────────────────────────────────────────
+function go(id){
+  document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
+  document.querySelectorAll('.sb-a').forEach(a=>a.classList.remove('on'));
+  event?.target?.closest('.sb-a')?.classList.add('on');
+}
+
+// ─── PDF EXPORT ──────────────────────────────────────────────
+async function makePDF(){
+  const ov=document.getElementById('overlay');
+  const msg=document.getElementById('spin-msg');
+  const sub=document.getElementById('spin-sub');
+  ov.classList.add('show');
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+  const W=210,H=297,ML=10,MR=10,MT=10,MB=14;
+  const pW=W-ML-MR;
+  const sb=document.querySelector('.sb');
+  const main=document.getElementById('dashboard');
+  sb.style.display='none';
+  main.style.marginLeft='0';
+  main.style.padding='14px';
+  await new Promise(r=>setTimeout(r,150));
+
+  const sels=['.topbar','#s-score','#s-cats','#s-cwv','#s-onpage','#s-perf','#s-images','#s-security','#s-content','#s-issues','#s-pages'];
+  let pn=1;
+
+  function footer(){
+    pdf.setFillColor(248,250,252);pdf.rect(0,H-MB+2,W,MB,'F');
+    pdf.setDrawColor(226,232,240);pdf.line(ML,H-MB+2,W-MR,H-MB+2);
+    pdf.setFontSize(7);pdf.setTextColor(148,163,184);
+    const dom=document.getElementById('sb-domain').textContent;
+    pdf.text('PulseSEO Enterprise Audit · '+dom,ML,H-4);
+    pdf.text('Page '+pn,W-MR,H-4,'right');
+    pdf.text('Confidential · '+new Date().toLocaleDateString(),W/2,H-4,'center');
+  }
+  footer();
+
+  for(let i=0;i<sels.length;i++){
+    sub.textContent=`Rendering section ${i+1} of ${sels.length}...`;
+    const el=document.querySelector(sels[i]);
+    if(!el) continue;
+    await new Promise(r=>setTimeout(r,60));
+    try{
+      const canvas=await html2canvas(el,{scale:2,useCORS:true,logging:false,backgroundColor:'#ffffff',windowWidth:1100});
+      const iW=pW, iH=(canvas.height/canvas.width)*iW;
+      let drawn=0,srcY=0;
+      const avail=H-MT-MB;
+      while(drawn<iH){
+        if(drawn>0){pdf.addPage();pn++;footer();}
+        const slice=Math.min(iH-drawn,avail);
+        const sc=slice/iH;
+        const tmp=document.createElement('canvas');
+        tmp.width=canvas.width;tmp.height=canvas.height*sc;
+        tmp.getContext('2d').drawImage(canvas,0,srcY,canvas.width,canvas.height*sc,0,0,canvas.width,canvas.height*sc);
+        pdf.addImage(tmp.toDataURL('image/jpeg',.9),'JPEG',ML,MT,iW,slice,undefined,'FAST');
+        srcY+=canvas.height*sc;drawn+=slice;
+      }
+    }catch(e){console.warn(sels[i],e);}
+  }
+  sb.style.display='';
+  main.style.marginLeft='196px';
+  main.style.padding='20px';
+  ov.classList.remove('show');
+  const dom=document.getElementById('sb-domain').textContent;
+  pdf.save(dom+'-seo-audit-'+new Date().toISOString().slice(0,10)+'.pdf');
+}
+</script>
+</body>
+</html>
